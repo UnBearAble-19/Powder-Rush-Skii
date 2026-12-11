@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Powder Rush 3D</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#0b1a2b;font-family:'Trebuchet MS',Verdana,sans-serif;color:#fff;user-select:none}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hidden{display:none!important}
+small{letter-spacing:2px;opacity:.75;font-size:12px}
+/* HUD */
+#hud>div{position:fixed;pointer-events:none}
+#scoreBox{top:16px;left:18px;background:linear-gradient(#0009,#0006);border:2px solid #ffffff40;border-radius:16px;padding:8px 22px;min-width:200px}
+#score{font-size:44px;font-weight:900;color:#ffd54a;text-shadow:0 0 14px #ffb300aa,0 3px 0 #0006;font-variant-numeric:tabular-nums}
+#score.bump{animation:bump .35s}
+@keyframes bump{40%{transform:scale(1.18);color:#fff}}
+#trickBox{top:90px;left:0;right:0;text-align:center}
+#trickName{font-size:clamp(22px,3.5vw,42px);font-weight:900;letter-spacing:2px;text-shadow:0 3px 0 #0008,0 0 18px #4cf}
+#trickPts{font-size:clamp(28px,4.5vw,56px);font-weight:900;color:#ffd54a;text-shadow:0 0 18px #ffb300,0 3px 0 #0008;font-variant-numeric:tabular-nums}
+#trickMult{font-size:18px;opacity:.9}
+#speedBox{top:16px;right:18px;text-align:right;background:linear-gradient(#0009,#0006);border:2px solid #ffffff40;border-radius:16px;padding:8px 20px;min-width:190px}
+#spd{font-size:48px;font-weight:900;display:inline-block;font-variant-numeric:tabular-nums}
+#spdBar{height:9px;background:#fff3;border-radius:6px;margin-top:4px;overflow:hidden}
+#spdFill{display:block;height:100%;width:0;background:linear-gradient(90deg,#4cf,#fe4,#f33)}
+#chargeWrap{bottom:70px;left:0;right:0;text-align:center}
+#chargeBar{width:min(380px,70vw);height:16px;margin:0 auto 4px;background:#0007;border:2px solid #fff6;border-radius:10px;overflow:hidden}
+#chargeFill{display:block;height:100%;width:0;background:linear-gradient(90deg,#37d67a,#ffd54a,#ff5a1f)}
+#progress{bottom:22px;left:50%;transform:translateX(-50%);width:min(560px,80vw);height:22px;background:#0007;border:2px solid #fff5;border-radius:12px;overflow:hidden}
+#progFill{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#4cf,#37d67a)}
+#progTxt{position:absolute;inset:0;text-align:center;font-size:13px;line-height:18px;letter-spacing:2px}
+#feed{left:18px;top:150px;display:flex;flex-direction:column;gap:6px}
+#feed div{background:#0008;border-left:5px solid #ffd54a;padding:6px 14px;border-radius:8px;font-weight:bold;animation:feed 4.5s forwards}
+#feed div.bad{border-color:#ff4a4a;color:#ff9a9a}
+@keyframes feed{0%{opacity:0;transform:translateX(-40px)}8%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
+/* Popups */
+#popup{position:fixed;top:30%;left:0;right:0;text-align:center;font-weight:900;font-size:clamp(34px,7vw,84px);pointer-events:none;opacity:0;text-shadow:0 5px 0 #0007,0 0 30px currentColor}
+#popup small{display:block;font-size:.38em;letter-spacing:3px;opacity:.95}
+#popup.show{animation:pop 1.8s ease-out}
+@keyframes pop{0%{opacity:0;transform:scale(.3)}12%{opacity:1;transform:scale(1.25)}25%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-70px)}}
+.good{color:#ffd54a}.bad{color:#ff5252}.perfect{color:#6dffb0}
+#countdown{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:min(30vw,260px);font-weight:900;pointer-events:none;text-shadow:0 8px 0 #0006,0 0 50px #7fd4ff}
+#countdown.tick{animation:cd 1s}
+@keyframes cd{0%{transform:scale(2.2);opacity:0}25%{transform:scale(1);opacity:1}80%{opacity:1}100%{transform:scale(.8);opacity:0}}
+#flash{position:fixed;inset:0;pointer-events:none;opacity:0}
+#flash.red{background:radial-gradient(circle,#f000,#f00a);animation:fl .7s}
+#flash.white{background:radial-gradient(circle,#fff0,#fff9);animation:fl .4s}
+@keyframes fl{0%{opacity:1}100%{opacity:0}}
+#speedlines{position:fixed;inset:0;pointer-events:none;opacity:0;
+ background:repeating-conic-gradient(from 0deg at 50% 52%,#fff0 0deg 5deg,#ffffff55 5.4deg 5.8deg,#fff0 6.2deg 11deg);
+ -webkit-mask:radial-gradient(circle at 50% 52%,transparent 28%,#000 75%);mask:radial-gradient(circle at 50% 52%,transparent 28%,#000 75%)}
+/* Menu */
+#menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:flex-start;padding:4vw;
+ background:linear-gradient(90deg,#071526ee 0%,#07152699 45%,#0000 80%);z-index:10}
+#menu.paused{background:#071526bb}
+.panel{width:min(520px,92vw);max-height:94vh;overflow:auto}
+h1{font-size:clamp(40px,7vw,84px);line-height:.95;letter-spacing:3px;text-shadow:0 0 30px #7fd4ff,0 6px 0 #1a4a7a;margin-bottom:16px}
+h1 span{color:#7fd4ff;display:block}
+.card{background:#ffffff16;border:1px solid #ffffff3a;border-radius:16px;padding:14px 20px;margin-bottom:14px;backdrop-filter:blur(8px);line-height:1.7}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px}
+.stats b{color:#ffd54a;float:right}
+.btn{display:block;width:100%;margin:10px 0;padding:15px;font:900 24px 'Trebuchet MS',sans-serif;color:#fff;border:none;border-radius:50px;cursor:pointer;
+ background:linear-gradient(#37d67a,#12a150);box-shadow:0 6px 0 #0a6b34,0 0 24px #37d67a66;transition:.1s;letter-spacing:2px}
+.btn.alt{background:linear-gradient(#4aa8ff,#2569c9);box-shadow:0 6px 0 #173f7a}
+.btn.dim{background:linear-gradient(#667,#445);box-shadow:0 6px 0 #223;font-size:18px;padding:11px}
+.btn:hover{transform:translateY(-2px) scale(1.02)}.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #0006}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{flex:1;padding:10px;border:none;border-radius:10px;background:#ffffff1e;color:#fff;font:bold 16px 'Trebuchet MS';cursor:pointer}
+.tabs button.on{background:#4aa8ff}
+.row{display:flex;align-items:center;gap:12px;margin:10px 0}
+.row label{flex:1;font-size:16px}
+.row input[type=range]{flex:1.3;accent-color:#ffd54a}
+.row output{width:48px;text-align:right;color:#ffd54a;font-weight:bold}
+.row input[type=checkbox]{width:24px;height:24px;accent-color:#37d67a}
+.ctrl td{padding:2px 10px 2px 0;font-size:15px}.ctrl td:first-child{color:#ffd54a;font-weight:bold;white-space:nowrap}
+#results{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#071526cc;z-index:9}
+#results .card{width:min(520px,92vw);padding:24px 30px}
+#results h2{font-size:42px;text-align:center;color:#ffd54a;text-shadow:0 0 20px #ffb300;margin-bottom:10px}
+.rrow{display:flex;justify-content:space-between;font-size:22px;padding:5px 0;border-bottom:1px solid #ffffff22;opacity:0}
+.rrow.in{opacity:1;animation:feed2 .4s}
+@keyframes feed2{from{opacity:0;transform:translateX(30px)}}
+.rrow b{color:#ffd54a;font-variant-numeric:tabular-nums}
+.rrow.total{font-size:34px;border:none;margin-top:8px}
+#newbest{text-align:center;font-size:26px;color:#6dffb0;font-weight:900;height:34px}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="speedlines"></div>
+<div id="hud" class="hidden">
+ <div id="scoreBox"><small>SCORE</small><div id="score">0</div></div>
+ <div id="trickBox"><div id="trickName"></div><div id="trickPts"></div><div id="trickMult"></div></div>
+ <div id="speedBox"><span id="spd">0</span> <small>KM/H</small><div id="spdBar"><i id="spdFill"></i></div></div>
+ <div id="chargeWrap"><div id="chargeBar"><i id="chargeFill"></i></div><small>HOLD SPACE · RELEASE AT THE ORANGE LIP</small></div>
+ <div id="progress"><div id="progFill"></div><div id="progTxt"></div></div>
+ <div id="feed"></div>
+</div>
+<div id="popup"></div>
+<div id="countdown"></div>
+<div id="flash"></div>
+
+<div id="menu">
+ <div class="panel" id="mainPanel">
+  <h1>POWDER<span>RUSH 3D</span></h1>
+  <div class="card stats">
+   <div>Best score <b id="stBest">0</b></div><div>Best speed <b id="stSpd">0</b></div>
+   <div>Best trick <b id="stTrick">0</b></div><div>Runs <b id="stRuns">0</b></div>
+  </div>
+  <button class="btn" id="btnPlay">▶ START RUN</button>
+  <button class="btn alt" id="btnSettings">⚙ SETTINGS</button>
+  <button class="btn dim" id="btnHow">HOW TO PLAY</button>
+  <button class="btn dim hidden" id="btnQuit">QUIT TO LOBBY</button>
+  <div class="card hidden" id="howCard">
+   <table class="ctrl">
+    <tr><td>W</td><td>Tuck (go faster) on snow · front flip in air</td></tr>
+    <tr><td>S</td><td>Brake on snow · back flip in air</td></tr>
+    <tr><td>A / D</td><td>Carve left / right · spin in air</td></tr>
+    <tr><td>Hold SPACE</td><td>Charge jump, release at the lip for big pop</td></tr>
+    <tr><td>Spin + S</td><td>Cork (off-axis, x1.2) · Spin + W = Bio</td></tr>
+    <tr><td>Shift</td><td>Grab (hold 0.25s for x1.25)</td></tr>
+    <tr><td>Esc / R / M</td><td>Pause / restart run / mute</td></tr>
+   </table>
+   <small>Land flat and facing downhill. A bad landing wipes every point of that trick.</small>
+  </div>
+ </div>
+ <div class="panel hidden" id="setPanel">
+  <h1 style="font-size:46px">SETTINGS</h1>
+  <div class="tabs" id="tabs"></div>
+  <div class="card" id="setBody"></div>
+  <button class="btn dim" id="btnReset">RESET TO DEFAULT</button>
+  <button class="btn" id="btnBack">← BACK</button>
+ </div>
+</div>
+
+<div id="results" class="hidden"><div class="card">
+ <h2>RUN COMPLETE</h2><div id="newbest"></div>
+ <div id="rrows"></div>
+ <button class="btn" id="btnAgain">↻ RIDE AGAIN</button>
+ <button class="btn dim" id="btnLobby">LOBBY</button>
+</div></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const fmt=n=>Math.round(n).toLocaleString('en-GB');
+const TAU=Math.PI*2;
+function angDiff(a,b){let d=(b-a)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return d}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const hash=n=>{const s=Math.sin(n*127.1+311.7)*43758.5453;return s-Math.floor(s)};
+const sstep=a=>{a=clamp(a,0,1);return a*a*(3-2*a)};
+
+/* ---------- settings ---------- */
+const DEF={master:.7,sfx:.9,wind:.7,music:.35,camDist:9,camHeight:3.6,fov:70,camSmooth:.5,lookAhead:.5,fovKick:true,shake:true,shadows:true,speedLines:true,invertSpin:false};
+let S=Object.assign({},DEF,JSON.parse(localStorage.getItem('pr3d_settings')||'{}'));
+const SETDEF=[
+ ['Sound','master','Master volume','range',0,1,.01],['Sound','sfx','Effects volume','range',0,1,.01],
+ ['Sound','wind','Wind & carving','range',0,1,.01],['Sound','music','Music volume','range',0,1,.01],
+ ['Camera','camDist','Follow distance','range',4,18,.5],['Camera','camHeight','Camera height','range',1,8,.1],
+ ['Camera','fov','Field of view','range',55,105,1],['Camera','camSmooth','Smoothness','range',0,1,.01],
+ ['Camera','lookAhead','Look ahead','range',0,1,.01],['Camera','fovKick','Speed FOV boost','check'],['Camera','shake','Camera shake','check'],
+ ['Game','shadows','Shadows','check'],['Game','speedLines','Speed lines','check'],['Game','invertSpin','Reverse spin keys','check']];
+let curTab='Sound';
+function buildSettings(){
+ const tabs=$('tabs');tabs.innerHTML='';
+ ['Sound','Camera','Game'].forEach(t=>{const b=document.createElement('button');b.textContent=t;b.className=t===curTab?'on':'';b.onclick=()=>{curTab=t;buildSettings();uiClick()};tabs.appendChild(b)});
+ const body=$('setBody');body.innerHTML='';
+ SETDEF.filter(s=>s[0]===curTab).forEach(([,k,l,type,min,max,step])=>{
+  const r=document.createElement('div');r.className='row';
+  const lab=document.createElement('label');lab.textContent=l;r.appendChild(lab);
+  const i=document.createElement('input');
+  if(type==='range'){i.type='range';i.min=min;i.max=max;i.step=step;i.value=S[k];
+   const o=document.createElement('output');o.textContent=(+S[k]).toFixed(step<1?(step<.1?2:1):0);
+   i.oninput=()=>{S[k]=+i.value;o.textContent=(+i.value).toFixed(step<1?(step<.1?2:1):0);applySettings()};r.appendChild(i);r.appendChild(o)}
+  else{i.type='checkbox';i.checked=S[k];i.onchange=()=>{S[k]=i.checked;applySettings();uiClick()};r.appendChild(i)}
+  body.appendChild(r)});
+}
+function applySettings(){
+ localStorage.setItem('pr3d_settings',JSON.stringify(S));
+ applyAudio();
+ if(renderer.shadowMap.enabled!==S.shadows||sun.castShadow!==S.shadows){sun.castShadow=S.shadows;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}
+ camera.fov=S.fov;camera.updateProjectionMatrix();
+}
+
+/* ---------- save ---------- */
+const SAVE=Object.assign({best:0,speed:0,trick:0,runs:0},JSON.parse(localStorage.getItem('pr3d_save')||'{}'));
+function refreshStats(){$('stBest').textContent=fmt(SAVE.best);$('stSpd').textContent=SAVE.speed+' km/h';$('stTrick').textContent=fmt(SAVE.trick);$('stRuns').textContent=SAVE.runs}
+
+/* ---------- audio (procedural) ---------- */
+const AU={ctx:null};
+function initAudio(){
+ if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume();return}
+ const c=AU.ctx=new(window.AudioContext||window.webkitAudioContext)();
+ AU.master=c.createGain();AU.master.connect(c.destination);
+ AU.sfx=c.createGain();AU.sfx.connect(AU.master);
+ AU.music=c.createGain();AU.music.connect(AU.master);
+ const nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;AU.noise=nb;
+ const mk=(type,f,q)=>{const s=c.createBufferSource();s.buffer=nb;s.loop=true;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=c.createGain();g.gain.value=0;s.connect(fl);fl.connect(g);g.connect(AU.master);s.start();return{fl,g}};
+ AU.wind=mk('bandpass',500,.8);AU.carve=mk('highpass',2500,.5);
+ AU.chOsc=c.createOscillator();AU.chOsc.type='triangle';AU.chG=c.createGain();AU.chG.gain.value=0;AU.chOsc.connect(AU.chG);AU.chG.connect(AU.sfx);AU.chOsc.start();
+ applyAudio();startMusic();
+}
+function applyAudio(){if(!AU.ctx)return;AU.master.gain.value=AU.muted?0:S.master;AU.sfx.gain.value=S.sfx;AU.music.gain.value=S.music*.5}
+function blip(f,dur=.12,type='sine',vol=.25,slide=0,delay=0){
+ if(!AU.ctx)return;const c=AU.ctx,t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();
+ o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(20,f+slide),t+dur);
+ g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(AU.sfx);o.start(t);o.stop(t+dur+.05)}
+function nburst(dur,f0,f1,vol,type='bandpass'){
+ if(!AU.ctx)return;const c=AU.ctx,t=c.currentTime,s=c.createBufferSource();s.buffer=AU.noise;
+ const fl=c.createBiquadFilter();fl.type=type;fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(f1,t+dur);
+ const g=c.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(fl);fl.connect(g);g.connect(AU.sfx);s.start(t,Math.random());s.stop(t+dur+.05)}
+const uiClick=()=>{initAudio();blip(660,.06,'square',.12)};
+const sJump=p=>{nburst(.5,500,3000,.3+p*.3);blip(300+p*200,.25,'sine',.2,400)};
+const sLand=q=>{blip(90,.3,'sine',.6,-50);nburst(.35,1800,300,.45);if(q>=1.25){blip(880,.2,'triangle',.2,0,.05);blip(1320,.3,'triangle',.2,0,.12)}};
+const sBail=()=>{n
